@@ -245,6 +245,20 @@
             <!-- MÓDULO FLEX -->
             <div id="modulo-flex" class="hidden space-y-6 animate-fade-in">
                 
+                <!-- Selector de Cobertura CRFCA -->
+                <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <label for="check-crfca-flex" class="flex items-center gap-3 cursor-pointer select-none">
+                        <input type="checkbox" id="check-crfca-flex" onchange="actualizarCamposFlex()" class="h-5 w-5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                        <div>
+                            <span class="block text-sm font-bold text-indigo-900">CRFCA — Reducción de Franquicia y Copago por Accidente</span>
+                            <span class="block text-xs text-indigo-700">Aplica el 50% de reducción al copago de la primera atención por accidente (exclusivo para Hospitalización).</span>
+                        </div>
+                    </label>
+                    <span id="badge-crfca-activo" class="hidden inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-indigo-600 text-white shadow-sm shrink-0">
+                        -50% Copago Hospitalización
+                    </span>
+                </div>
+
                 <div>
                     <label for="factura-flex" class="block text-sm font-semibold text-gray-700 mb-2">Monto Total de la Factura Médica ($)</label>
                     <div class="relative">
@@ -310,6 +324,10 @@
                     </div>
                 </div>
 
+                <p id="aviso-crfca-no-aplica" class="hidden text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3 font-medium">
+                    * Nota: La cobertura CRFCA solo aplica reducción del 50% de copago en Hospitalización. En el servicio seleccionado no modifica el cálculo.
+                </p>
+
                 <div class="flex flex-col sm:flex-row gap-4 mt-6">
                     <button type="button" onclick="calcularFlex()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition duration-200 shadow-md">
                         Calcular Aportación
@@ -325,13 +343,13 @@
                 </div>
 
                 <div id="resultados-flex" class="hidden mt-8 pt-6 border-t border-gray-200">
-                    <h3 class="text-xl font-bold text-gray-800 mb-6 text-center">Resumen del Siniestro (Alfa Medical Flex)</h3>
+                    <h3 id="titulo-resultados-flex" class="text-xl font-bold text-gray-800 mb-6 text-center">Resumen del Siniestro (Alfa Medical Flex)</h3>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                         <div class="bg-indigo-50 rounded-xl p-5 border border-indigo-100 shadow-sm">
                             <p class="text-sm font-semibold text-indigo-800 uppercase tracking-wide mb-1">Aportación Cliente</p>
                             <p id="res-total-cliente-flex-val" class="text-3xl font-bold text-indigo-600 mb-4">$0.00</p>
                             <div class="space-y-2 text-sm text-gray-700 border-t border-indigo-200 pt-3">
-                                <div class="flex justify-between"><span>Copago Fijo:</span><span id="res-copago-flex" class="font-medium">$0.00</span></div>
+                                <div class="flex justify-between"><span id="lbl-copago-flex">Copago Fijo:</span><span id="res-copago-flex" class="font-medium">$0.00</span></div>
                                 <div class="flex justify-between"><span id="lbl-participacion-flex">Participación:</span><span id="res-participacion-flex" class="font-medium">$0.00</span></div>
                             </div>
                         </div>
@@ -506,6 +524,7 @@
                 document.getElementById('resultados-trad').classList.add('hidden');
                 actualizarCamposTradicional();
             } else if (tab === 'flex') {
+                document.getElementById('check-crfca-flex').checked = false;
                 document.getElementById('factura-flex').value = '';
                 document.getElementById('plan-flex').value = 'Set A';
                 document.getElementById('servicio-flex').value = 'Hospitalización';
@@ -845,6 +864,21 @@
             const labelNivel = document.getElementById('label-nivel');
             const contConsultas = document.getElementById('contenedor-consultas-flex');
             const contExtraPart = document.getElementById('contenedor-extra-part-flex');
+            const crfcaActivo = document.getElementById('check-crfca-flex').checked;
+            const badgeCrfca = document.getElementById('badge-crfca-activo');
+            const avisoCrfcaNoAplica = document.getElementById('aviso-crfca-no-aplica');
+
+            if (crfcaActivo && servicio === 'Hospitalización') {
+                badgeCrfca.classList.remove('hidden');
+            } else {
+                badgeCrfca.classList.add('hidden');
+            }
+
+            if (crfcaActivo && servicio !== 'Hospitalización') {
+                avisoCrfcaNoAplica.classList.remove('hidden');
+            } else {
+                avisoCrfcaNoAplica.classList.add('hidden');
+            }
             
             if (servicio === 'Consulta Médica') {
                 selectNivel.disabled = true;
@@ -876,6 +910,8 @@
             const servicio = document.getElementById('servicio-flex').value;
             const nivel = document.getElementById('nivel-flex').value;
             const extraPuntos = Math.max(0, parseFloat(document.getElementById('extra-part-flex').value) || 0);
+            const crfcaActivo = document.getElementById('check-crfca-flex').checked;
+            const aplicaCrfca = crfcaActivo && servicio === 'Hospitalización';
 
             if (factura <= 0) {
                 document.getElementById('error-flex').classList.remove('hidden');
@@ -884,6 +920,10 @@
             }
 
             const topeParticipacion = plan === 'Set A' ? 85000 : 105000;
+            const tituloFlex = aplicaCrfca
+                ? 'Resumen del Siniestro (Alfa Medical Flex + CRFCA)'
+                : 'Resumen del Siniestro (Alfa Medical Flex)';
+            document.getElementById('titulo-resultados-flex').innerText = tituloFlex;
 
             let pagoCliente = 0, copagoAplicado = 0, participacionAplicada = 0, pagoSMNYL = 0;
             let partPorcentaje = 0, partCalculada = 0; 
@@ -893,10 +933,11 @@
             let pdfPasos = [];
             let pdfTopeNota = null;
             let pdfTopeAlcanzado = false;
+            let concepto1Label = 'Copago Fijo';
             let concepto2Label = '';
 
             if (servicio === 'Consulta Médica') {
-                let numConsultas = parseInt(document.getElementById('num-consultas-flex').value) || 1;
+                let numConsultas = Math.max(1, parseInt(document.getElementById('num-consultas-flex').value) || 1);
                 let copagoTotal = 700 * numConsultas;
                 
                 copagoAplicado = Math.min(factura, copagoTotal);
@@ -904,7 +945,9 @@
                 pagoCliente = copagoAplicado;
                 pagoSMNYL = factura - pagoCliente;
                 
+                concepto1Label = 'Copago Fijo';
                 concepto2Label = "Participación (N/A)";
+                document.getElementById('lbl-copago-flex').innerText = "Copago Fijo:";
                 document.getElementById('lbl-participacion-flex').innerText = "Participación (N/A):";
 
                 pdfParametros = [
@@ -974,7 +1017,9 @@
                 pagoSMNYL = factura - pagoCliente;
 
                 const textoEtiquetaPct = extraPuntos > 0 ? `${totalPct}% [${basePct}% + ${extraPuntos}%]` : `${totalPct}%`;
+                concepto1Label = 'Copago Fijo';
                 concepto2Label = `Participación (${textoEtiquetaPct})`;
+                document.getElementById('lbl-copago-flex').innerText = "Copago Fijo:";
                 document.getElementById('lbl-participacion-flex').innerText = `Participación (${textoEtiquetaPct}):`;
 
                 pdfTopeAlcanzado = partCalculada > topeParticipacion;
@@ -1046,14 +1091,17 @@
                 </div>`;
             } else {
                 const regla = alfaData[plan][servicio][nivel];
-                const copagoRegla = regla.copago;
+                const copagoOriginal = regla.copago;
+                const copagoRegla = aplicaCrfca ? copagoOriginal * 0.5 : copagoOriginal;
                 
                 const basePct = regla.part * 100;
                 const totalPct = Math.min(100, basePct + extraPuntos);
                 partPorcentaje = totalPct / 100;
 
                 const textoEtiquetaPct = extraPuntos > 0 ? `${totalPct}% [${basePct}% + ${extraPuntos}%]` : `${totalPct}%`;
+                concepto1Label = aplicaCrfca ? 'Copago Fijo (CRFCA -50%)' : 'Copago Fijo';
                 concepto2Label = `Participación (${textoEtiquetaPct})`;
+                document.getElementById('lbl-copago-flex').innerText = `${concepto1Label}:`;
                 document.getElementById('lbl-participacion-flex').innerText = `Participación (${textoEtiquetaPct}):`;
 
                 pdfParametros = [
@@ -1062,6 +1110,9 @@
                     { label: 'Copago Fijo / Part.', value: `${mxnFormatter.format(copagoRegla)} / ${textoEtiquetaPct}` },
                     { label: 'Tope de Participación', value: mxnFormatter.format(topeParticipacion) }
                 ];
+                if (aplicaCrfca) {
+                    pdfParametros.push({ label: 'Cobertura CRFCA', value: `Activa (-50% sobre ${mxnFormatter.format(copagoOriginal)})` });
+                }
 
                 if (factura <= copagoRegla) {
                     copagoAplicado = factura;
@@ -1070,7 +1121,7 @@
                     pagoSMNYL = 0;
 
                     pdfPasos = [
-                        { num: '!', titulo: 'Copago No Superado', desc: `La factura es menor o igual al Copago Fijo del Nivel (${nivel}).`, lineas: [`Factura: ${mxnFormatter.format(factura)}`, `Copago del Nivel: ${mxnFormatter.format(copagoRegla)}`] },
+                        { num: '!', titulo: 'Copago No Superado', desc: `La factura es menor o igual al Copago Fijo aplicable del Nivel (${nivel}).`, lineas: [`Factura: ${mxnFormatter.format(factura)}`, `Copago Aplicable: ${mxnFormatter.format(copagoRegla)}`] },
                         { num: '2', titulo: 'Sin Participación SMNYL', desc: 'Al no superar el copago inicial, la aseguradora no aporta.', lineas: [`Aportación Cliente: ${mxnFormatter.format(pagoCliente)}`, 'Aportación SMNYL: $0.00'] }
                     ];
 
@@ -1078,7 +1129,7 @@
                     <div class="bg-indigo-50 p-5 rounded-xl border border-indigo-100 relative flex flex-col">
                         <div class="absolute -top-4 -left-4 bg-red-500 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold shadow">!</div>
                         <p class="text-sm font-bold text-gray-800 mb-1">Copago no superado</p>
-                        <p class="text-xs text-gray-600 mb-3">La factura es menor o igual al Copago Fijo del Nivel (${nivel}).</p>
+                        <p class="text-xs text-gray-600 mb-3">La factura es menor o igual al Copago Fijo del Nivel (${nivel})${aplicaCrfca ? ' con CRFCA (-50%)' : ''}.</p>
                         <div class="text-sm font-mono text-gray-700 bg-white p-3 rounded border border-gray-100 mt-auto">
                             <div class="flex justify-between items-center mb-1"><span>Factura:</span> <span class="whitespace-nowrap">${mxnFormatter.format(factura)}</span></div>
                             <div class="flex justify-between items-center font-bold text-indigo-600 mt-2 border-t border-gray-100 pt-2"><span>Tu Aportación:</span> <span class="whitespace-nowrap">${mxnFormatter.format(pagoCliente)}</span></div>
@@ -1110,12 +1161,20 @@
                         ? `<div class="mt-3 text-[11px] text-white bg-red-500 rounded px-2 py-1 text-center font-bold shadow-sm">¡Tope aplicado! Solo pagas ${mxnFormatter.format(topeParticipacion)}</div>`
                         : `<div class="mt-3 text-[11px] text-green-800 bg-green-100 rounded px-2 py-1 text-center border border-green-200 shadow-sm">No rebasó el tope de ${mxnFormatter.format(topeParticipacion)}.</div>`;
 
+                    let badgeCrfcaPaso = aplicaCrfca
+                        ? `<div class="mt-3 text-[11px] text-indigo-800 bg-indigo-100 rounded px-2 py-1 text-center border border-indigo-200 font-semibold">CRFCA aplicado: 50% de ${mxnFormatter.format(copagoOriginal)}</div>`
+                        : '';
+
+                    let descCopagoPaso = aplicaCrfca
+                        ? `Nivel (${nivel}) con reducción CRFCA del 50% por accidente.`
+                        : `Según tu Nivel (${nivel}), se resta el Copago a la factura.`;
+
                     let detalleExtra = extraPuntos > 0 
                         ? `Se calcula el ${totalPct}% (${basePct}% nivel + ${extraPuntos} pts adicionales) sobre el remanente.` 
                         : `Se calcula el ${totalPct}% sobre el remanente.`;
 
                     pdfPasos = [
-                        { num: '1', titulo: 'Resta de Copago', desc: `Según tu Nivel (${nivel}), se resta el Copago a la factura.`, lineas: [`Factura: ${mxnFormatter.format(factura)}`, `- Copago Fijo: ${mxnFormatter.format(copagoRegla)}`, `Remanente: ${mxnFormatter.format(remanente)}`] },
+                        { num: '1', titulo: aplicaCrfca ? 'Resta de Copago (CRFCA)' : 'Resta de Copago', desc: descCopagoPaso, lineas: [`Factura: ${mxnFormatter.format(factura)}`, `- Copago Fijo: ${mxnFormatter.format(copagoRegla)}`, `Remanente: ${mxnFormatter.format(remanente)}`] },
                         { num: '2', titulo: `Aplica Participación (${totalPct}%)`, desc: detalleExtra, lineas: [`Remanente: ${mxnFormatter.format(remanente)}`, `x ${totalPct}% = ${mxnFormatter.format(partCalculada)}`, `Participación Aplicada: ${mxnFormatter.format(participacionAplicada)}`] },
                         { num: '3', titulo: 'Aportación Cliente', desc: 'Se suma tu Copago Fijo más la Participación obtenida.', lineas: [`Copago Fijo: ${mxnFormatter.format(copagoAplicado)}`, `+ Participación: ${mxnFormatter.format(participacionAplicada)}`, `Total Cliente: ${mxnFormatter.format(pagoCliente)}`] },
                         { num: '4', titulo: 'Aportación SMNYL', desc: 'SMNYL cubre todo el resto de la factura médica.', lineas: [`Factura: ${mxnFormatter.format(factura)}`, `- Total Cliente: ${mxnFormatter.format(pagoCliente)}`, `Total SMNYL: ${mxnFormatter.format(pagoSMNYL)}`] }
@@ -1124,13 +1183,14 @@
                     infoHTMLAlfa += `<div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full">
                     <div class="bg-indigo-50 p-5 rounded-xl border border-indigo-100 relative flex flex-col">
                         <div class="absolute -top-3 -left-3 bg-indigo-600 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold shadow text-sm">1</div>
-                        <p class="text-sm font-bold text-gray-800 mb-1">Resta de Copago</p>
-                        <p class="text-xs text-gray-600 mb-3 leading-tight">Según tu Nivel (${nivel}), se resta el Copago a la factura.</p>
+                        <p class="text-sm font-bold text-gray-800 mb-1">Resta de Copago ${aplicaCrfca ? '(CRFCA -50%)' : ''}</p>
+                        <p class="text-xs text-gray-600 mb-3 leading-tight">${descCopagoPaso}</p>
                         <div class="text-sm font-mono text-gray-700 bg-white p-3 rounded border border-gray-100 mt-auto">
                             <div class="flex justify-between items-center mb-1"><span>Factura:</span> <span class="whitespace-nowrap">${mxnFormatter.format(factura)}</span></div>
                             <div class="flex justify-between items-center text-indigo-500 border-b border-gray-200 pb-2 mb-2"><span>- Copago Fijo:</span> <span class="whitespace-nowrap">${mxnFormatter.format(copagoRegla)}</span></div>
                             <div class="flex justify-between items-center font-bold text-gray-900"><span>= Remanente:</span> <span class="whitespace-nowrap">${mxnFormatter.format(remanente)}</span></div>
                         </div>
+                        ${badgeCrfcaPaso}
                     </div>
                     <div class="bg-indigo-50 p-5 rounded-xl border border-indigo-100 relative flex flex-col">
                         <div class="absolute -top-3 -left-3 bg-indigo-600 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold shadow text-sm">2</div>
@@ -1168,7 +1228,7 @@
             }
 
             ultimoCalculoFlex = {
-                modalidad: 'Alfa Medical Flex',
+                modalidad: aplicaCrfca ? 'Alfa Medical Flex (CRFCA)' : 'Alfa Medical Flex',
                 esBalance: false,
                 sumaAsegurada: '$170,000,000 MXN',
                 acentoRGB: [79, 70, 229],
@@ -1178,7 +1238,7 @@
                 factura,
                 pagoCliente,
                 pagoSMNYL,
-                concepto1Label: 'Copago Fijo',
+                concepto1Label,
                 concepto1Val: copagoAplicado,
                 concepto2Label,
                 concepto2Val: participacionAplicada,
