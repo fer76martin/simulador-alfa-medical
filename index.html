@@ -251,16 +251,21 @@
                         <input type="checkbox" id="check-crfca-flex" onchange="actualizarCamposFlex()" class="h-5 w-5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
                         <div>
                             <span class="block text-sm font-bold text-indigo-900">CRFCA — Reducción de Franquicia y Copago por Accidente</span>
-                            <span class="block text-xs text-indigo-700">Aplica el 50% de reducción al copago de la primera atención por accidente (exclusivo para Hospitalización).</span>
+                            <span class="block text-xs text-indigo-700">Reduce la franquicia mínima de $17,000 a $8,500 (-50%) y aplica 50% de descuento al copago en Hospitalización.</span>
                         </div>
                     </label>
                     <span id="badge-crfca-activo" class="hidden inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-indigo-600 text-white shadow-sm shrink-0">
-                        -50% Copago Hospitalización
+                        Franquicia $8,500 | -50% Copago
                     </span>
                 </div>
 
                 <div>
-                    <label for="factura-flex" class="block text-sm font-semibold text-gray-700 mb-2">Monto Total de la Factura Médica ($)</label>
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2">
+                        <label for="factura-flex" class="block text-sm font-semibold text-gray-700">Monto Total de la Factura Médica ($)</label>
+                        <span id="indicador-franquicia-flex" class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-200">
+                            Franquicia mínima requerida: $17,000 MXN
+                        </span>
+                    </div>
                     <div class="relative">
                         <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <span class="text-gray-500 sm:text-lg">$</span>
@@ -325,7 +330,7 @@
                 </div>
 
                 <p id="aviso-crfca-no-aplica" class="hidden text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-3 font-medium">
-                    * Nota: La cobertura CRFCA solo aplica reducción del 50% de copago en Hospitalización. En el servicio seleccionado no modifica el cálculo.
+                    * Nota: Con CRFCA activa, la franquicia mínima se reduce a $8,500 MXN. La reducción del 50% en copago aplica exclusivamente para Hospitalización.
                 </p>
 
                 <div class="flex flex-col sm:flex-row gap-4 mt-6">
@@ -867,11 +872,17 @@
             const crfcaActivo = document.getElementById('check-crfca-flex').checked;
             const badgeCrfca = document.getElementById('badge-crfca-activo');
             const avisoCrfcaNoAplica = document.getElementById('aviso-crfca-no-aplica');
+            const indicadorFranquicia = document.getElementById('indicador-franquicia-flex');
 
-            if (crfcaActivo && servicio === 'Hospitalización') {
+            if (crfcaActivo) {
                 badgeCrfca.classList.remove('hidden');
+                badgeCrfca.innerText = servicio === 'Hospitalización'
+                    ? 'Franquicia $8,500 | -50% Copago'
+                    : 'Franquicia $8,500 (-50%)';
+                indicadorFranquicia.innerText = 'Franquicia mínima requerida (CRFCA): $8,500 MXN';
             } else {
                 badgeCrfca.classList.add('hidden');
+                indicadorFranquicia.innerText = 'Franquicia mínima requerida: $17,000 MXN';
             }
 
             if (crfcaActivo && servicio !== 'Hospitalización') {
@@ -911,7 +922,8 @@
             const nivel = document.getElementById('nivel-flex').value;
             const extraPuntos = Math.max(0, parseFloat(document.getElementById('extra-part-flex').value) || 0);
             const crfcaActivo = document.getElementById('check-crfca-flex').checked;
-            const aplicaCrfca = crfcaActivo && servicio === 'Hospitalización';
+            const aplicaCrfcaCopago = crfcaActivo && servicio === 'Hospitalización';
+            const franquiciaMinima = crfcaActivo ? 8500 : 17000;
 
             if (factura <= 0) {
                 document.getElementById('error-flex').classList.remove('hidden');
@@ -920,7 +932,7 @@
             }
 
             const topeParticipacion = plan === 'Set A' ? 85000 : 105000;
-            const tituloFlex = aplicaCrfca
+            const tituloFlex = crfcaActivo
                 ? 'Resumen del Siniestro (Alfa Medical Flex + CRFCA)'
                 : 'Resumen del Siniestro (Alfa Medical Flex)';
             document.getElementById('titulo-resultados-flex').innerText = tituloFlex;
@@ -936,7 +948,53 @@
             let concepto1Label = 'Copago Fijo';
             let concepto2Label = '';
 
-            if (servicio === 'Consulta Médica') {
+            // Validación de Franquicia Mínima ($17,000 estándar / $8,500 con CRFCA)
+            if (factura < franquiciaMinima) {
+                pagoCliente = factura;
+                copagoAplicado = factura;
+                participacionAplicada = 0;
+                pagoSMNYL = 0;
+
+                concepto1Label = 'Gasto menor a franquicia';
+                concepto2Label = 'Participación (N/A)';
+                document.getElementById('lbl-copago-flex').innerText = 'Gasto menor a franquicia:';
+                document.getElementById('lbl-participacion-flex').innerText = 'Participación (N/A):';
+
+                pdfParametros = [
+                    { label: 'Plan Contratado', value: plan },
+                    { label: 'Tipo de Servicio', value: servicio },
+                    { label: 'Franquicia Mínima', value: `${mxnFormatter.format(franquiciaMinima)}${crfcaActivo ? ' (CRFCA -50%)' : ''}` },
+                    { label: 'Estado del Siniestro', value: 'No alcanza franquicia mínima' }
+                ];
+
+                pdfPasos = [
+                    { num: '!', titulo: 'Franquicia Mínima No Alcanzada', desc: `El gasto médico total debe ser de al menos ${mxnFormatter.format(franquiciaMinima)} para activar el seguro.`, lineas: [`Factura: ${mxnFormatter.format(factura)}`, `Franquicia Mínima: ${mxnFormatter.format(franquiciaMinima)}`, `Faltante: ${mxnFormatter.format(franquiciaMinima - factura)}`] },
+                    { num: '2', titulo: 'Sin Participación SMNYL', desc: 'Al no alcanzar la franquicia mínima, el cliente cubre el 100% del gasto.', lineas: [`Aportación Cliente: ${mxnFormatter.format(pagoCliente)}`, 'Aportación SMNYL: $0.00'] }
+                ];
+
+                infoHTMLAlfa += `<div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
+                <div class="bg-red-50 p-5 rounded-xl border border-red-200 relative flex flex-col">
+                    <div class="absolute -top-4 -left-4 bg-red-500 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold shadow">!</div>
+                    <p class="text-sm font-bold text-red-900 mb-1">Franquicia mínima no alcanzada</p>
+                    <p class="text-xs text-red-700 mb-3">En Alfa Medical Flex el gasto médico total debe alcanzar al menos <strong>${mxnFormatter.format(franquiciaMinima)}</strong>${crfcaActivo ? ' (con CRFCA -50%)' : ''} para entrar al cálculo de copagos y participaciones.</p>
+                    <div class="text-sm font-mono text-gray-700 bg-white p-3 rounded border border-red-100 mt-auto">
+                        <div class="flex justify-between items-center mb-1"><span>Factura:</span> <span class="whitespace-nowrap">${mxnFormatter.format(factura)}</span></div>
+                        <div class="flex justify-between items-center text-red-600 border-b border-gray-200 pb-2 mb-2"><span>Franquicia Mínima:</span> <span class="whitespace-nowrap">${mxnFormatter.format(franquiciaMinima)}</span></div>
+                        <div class="flex justify-between items-center font-bold text-gray-900"><span>Faltante:</span> <span class="whitespace-nowrap">${mxnFormatter.format(franquiciaMinima - factura)}</span></div>
+                    </div>
+                </div>
+                <div class="bg-indigo-50 p-5 rounded-xl border border-indigo-100 relative flex flex-col">
+                    <div class="absolute -top-4 -left-4 bg-blue-500 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold shadow">2</div>
+                    <p class="text-sm font-bold text-gray-800 mb-1">Sin participación SMNYL</p>
+                    <p class="text-xs text-gray-600 mb-3">Al no alcanzar la franquicia mínima requerida, el asegurado cubre el 100% de la factura médica.</p>
+                    <div class="text-sm font-mono text-gray-700 bg-white p-3 rounded border border-gray-100 mt-auto">
+                        <div class="flex justify-between items-center font-bold text-indigo-600 mb-2"><span>Tu Aportación:</span> <span class="whitespace-nowrap">${mxnFormatter.format(pagoCliente)}</span></div>
+                        <div class="flex justify-between items-center font-bold text-blue-600 pt-2 border-t border-gray-100"><span>Aportación SMNYL:</span> <span class="whitespace-nowrap">$0.00</span></div>
+                    </div>
+                </div>
+                </div>`;
+
+            } else if (servicio === 'Consulta Médica') {
                 let numConsultas = Math.max(1, parseInt(document.getElementById('num-consultas-flex').value) || 1);
                 let copagoTotal = 700 * numConsultas;
                 
@@ -954,7 +1012,7 @@
                     { label: 'Plan Contratado', value: plan },
                     { label: 'Tipo de Servicio', value: servicio },
                     { label: 'Número de Consultas', value: `${numConsultas} ($700 c/u)` },
-                    { label: 'Tope de Participación', value: 'No aplica en consultas' }
+                    { label: 'Franquicia Mínima', value: `${mxnFormatter.format(franquiciaMinima)}${crfcaActivo ? ' (CRFCA)' : ''}` }
                 ];
 
                 pdfPasos = [
@@ -1039,7 +1097,7 @@
                     { label: 'Plan Contratado', value: plan },
                     { label: 'Tipo de Servicio', value: servicio },
                     { label: 'Participación Aplicada', value: textoEtiquetaPct },
-                    { label: 'Tope de Participación', value: mxnFormatter.format(topeParticipacion) }
+                    { label: 'Tope / Franquicia', value: `${mxnFormatter.format(topeParticipacion)} / ${mxnFormatter.format(franquiciaMinima)}` }
                 ];
 
                 pdfPasos = [
@@ -1092,14 +1150,14 @@
             } else {
                 const regla = alfaData[plan][servicio][nivel];
                 const copagoOriginal = regla.copago;
-                const copagoRegla = aplicaCrfca ? copagoOriginal * 0.5 : copagoOriginal;
+                const copagoRegla = aplicaCrfcaCopago ? copagoOriginal * 0.5 : copagoOriginal;
                 
                 const basePct = regla.part * 100;
                 const totalPct = Math.min(100, basePct + extraPuntos);
                 partPorcentaje = totalPct / 100;
 
                 const textoEtiquetaPct = extraPuntos > 0 ? `${totalPct}% [${basePct}% + ${extraPuntos}%]` : `${totalPct}%`;
-                concepto1Label = aplicaCrfca ? 'Copago Fijo (CRFCA -50%)' : 'Copago Fijo';
+                concepto1Label = aplicaCrfcaCopago ? 'Copago Fijo (CRFCA -50%)' : 'Copago Fijo';
                 concepto2Label = `Participación (${textoEtiquetaPct})`;
                 document.getElementById('lbl-copago-flex').innerText = `${concepto1Label}:`;
                 document.getElementById('lbl-participacion-flex').innerText = `Participación (${textoEtiquetaPct}):`;
@@ -1108,10 +1166,12 @@
                     { label: 'Plan / Nivel', value: `${plan} — Nivel ${nivel}` },
                     { label: 'Tipo de Servicio', value: servicio },
                     { label: 'Copago Fijo / Part.', value: `${mxnFormatter.format(copagoRegla)} / ${textoEtiquetaPct}` },
-                    { label: 'Tope de Participación', value: mxnFormatter.format(topeParticipacion) }
+                    { label: 'Tope / Franquicia', value: `${mxnFormatter.format(topeParticipacion)} / ${mxnFormatter.format(franquiciaMinima)}` }
                 ];
-                if (aplicaCrfca) {
-                    pdfParametros.push({ label: 'Cobertura CRFCA', value: `Activa (-50% sobre ${mxnFormatter.format(copagoOriginal)})` });
+                if (aplicaCrfcaCopago) {
+                    pdfParametros.push({ label: 'Cobertura CRFCA', value: `Activa (-50% copago sobre ${mxnFormatter.format(copagoOriginal)})` });
+                } else if (crfcaActivo) {
+                    pdfParametros.push({ label: 'Cobertura CRFCA', value: 'Activa (Franquicia reducida a $8,500)' });
                 }
 
                 if (factura <= copagoRegla) {
@@ -1129,7 +1189,7 @@
                     <div class="bg-indigo-50 p-5 rounded-xl border border-indigo-100 relative flex flex-col">
                         <div class="absolute -top-4 -left-4 bg-red-500 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold shadow">!</div>
                         <p class="text-sm font-bold text-gray-800 mb-1">Copago no superado</p>
-                        <p class="text-xs text-gray-600 mb-3">La factura es menor o igual al Copago Fijo del Nivel (${nivel})${aplicaCrfca ? ' con CRFCA (-50%)' : ''}.</p>
+                        <p class="text-xs text-gray-600 mb-3">La factura es menor o igual al Copago Fijo del Nivel (${nivel})${aplicaCrfcaCopago ? ' con CRFCA (-50%)' : ''}.</p>
                         <div class="text-sm font-mono text-gray-700 bg-white p-3 rounded border border-gray-100 mt-auto">
                             <div class="flex justify-between items-center mb-1"><span>Factura:</span> <span class="whitespace-nowrap">${mxnFormatter.format(factura)}</span></div>
                             <div class="flex justify-between items-center font-bold text-indigo-600 mt-2 border-t border-gray-100 pt-2"><span>Tu Aportación:</span> <span class="whitespace-nowrap">${mxnFormatter.format(pagoCliente)}</span></div>
@@ -1161,11 +1221,11 @@
                         ? `<div class="mt-3 text-[11px] text-white bg-red-500 rounded px-2 py-1 text-center font-bold shadow-sm">¡Tope aplicado! Solo pagas ${mxnFormatter.format(topeParticipacion)}</div>`
                         : `<div class="mt-3 text-[11px] text-green-800 bg-green-100 rounded px-2 py-1 text-center border border-green-200 shadow-sm">No rebasó el tope de ${mxnFormatter.format(topeParticipacion)}.</div>`;
 
-                    let badgeCrfcaPaso = aplicaCrfca
+                    let badgeCrfcaPaso = aplicaCrfcaCopago
                         ? `<div class="mt-3 text-[11px] text-indigo-800 bg-indigo-100 rounded px-2 py-1 text-center border border-indigo-200 font-semibold">CRFCA aplicado: 50% de ${mxnFormatter.format(copagoOriginal)}</div>`
                         : '';
 
-                    let descCopagoPaso = aplicaCrfca
+                    let descCopagoPaso = aplicaCrfcaCopago
                         ? `Nivel (${nivel}) con reducción CRFCA del 50% por accidente.`
                         : `Según tu Nivel (${nivel}), se resta el Copago a la factura.`;
 
@@ -1174,7 +1234,7 @@
                         : `Se calcula el ${totalPct}% sobre el remanente.`;
 
                     pdfPasos = [
-                        { num: '1', titulo: aplicaCrfca ? 'Resta de Copago (CRFCA)' : 'Resta de Copago', desc: descCopagoPaso, lineas: [`Factura: ${mxnFormatter.format(factura)}`, `- Copago Fijo: ${mxnFormatter.format(copagoRegla)}`, `Remanente: ${mxnFormatter.format(remanente)}`] },
+                        { num: '1', titulo: aplicaCrfcaCopago ? 'Resta de Copago (CRFCA)' : 'Resta de Copago', desc: descCopagoPaso, lineas: [`Factura: ${mxnFormatter.format(factura)}`, `- Copago Fijo: ${mxnFormatter.format(copagoRegla)}`, `Remanente: ${mxnFormatter.format(remanente)}`] },
                         { num: '2', titulo: `Aplica Participación (${totalPct}%)`, desc: detalleExtra, lineas: [`Remanente: ${mxnFormatter.format(remanente)}`, `x ${totalPct}% = ${mxnFormatter.format(partCalculada)}`, `Participación Aplicada: ${mxnFormatter.format(participacionAplicada)}`] },
                         { num: '3', titulo: 'Aportación Cliente', desc: 'Se suma tu Copago Fijo más la Participación obtenida.', lineas: [`Copago Fijo: ${mxnFormatter.format(copagoAplicado)}`, `+ Participación: ${mxnFormatter.format(participacionAplicada)}`, `Total Cliente: ${mxnFormatter.format(pagoCliente)}`] },
                         { num: '4', titulo: 'Aportación SMNYL', desc: 'SMNYL cubre todo el resto de la factura médica.', lineas: [`Factura: ${mxnFormatter.format(factura)}`, `- Total Cliente: ${mxnFormatter.format(pagoCliente)}`, `Total SMNYL: ${mxnFormatter.format(pagoSMNYL)}`] }
@@ -1183,7 +1243,7 @@
                     infoHTMLAlfa += `<div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full">
                     <div class="bg-indigo-50 p-5 rounded-xl border border-indigo-100 relative flex flex-col">
                         <div class="absolute -top-3 -left-3 bg-indigo-600 text-white w-7 h-7 rounded-full flex items-center justify-center font-bold shadow text-sm">1</div>
-                        <p class="text-sm font-bold text-gray-800 mb-1">Resta de Copago ${aplicaCrfca ? '(CRFCA -50%)' : ''}</p>
+                        <p class="text-sm font-bold text-gray-800 mb-1">Resta de Copago ${aplicaCrfcaCopago ? '(CRFCA -50%)' : ''}</p>
                         <p class="text-xs text-gray-600 mb-3 leading-tight">${descCopagoPaso}</p>
                         <div class="text-sm font-mono text-gray-700 bg-white p-3 rounded border border-gray-100 mt-auto">
                             <div class="flex justify-between items-center mb-1"><span>Factura:</span> <span class="whitespace-nowrap">${mxnFormatter.format(factura)}</span></div>
@@ -1228,7 +1288,7 @@
             }
 
             ultimoCalculoFlex = {
-                modalidad: aplicaCrfca ? 'Alfa Medical Flex (CRFCA)' : 'Alfa Medical Flex',
+                modalidad: crfcaActivo ? 'Alfa Medical Flex (CRFCA)' : 'Alfa Medical Flex',
                 esBalance: false,
                 sumaAsegurada: '$170,000,000 MXN',
                 acentoRGB: [79, 70, 229],
