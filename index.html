@@ -138,7 +138,7 @@
                     </div>
                 </div>
 
-                <!-- Coaseguro y Puntos Adicionales Tradicional -->
+                <!-- Coaseguro y Ajuste de Puntos Tradicional -->
                 <div id="cont-coaseguro-trad" class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
                     <div>
                         <label for="coaseguro-trad" class="block text-sm font-semibold text-gray-700 mb-2">Porcentaje y Tope de Coaseguro</label>
@@ -152,27 +152,27 @@
                             * Versión Medical Balance activa: Coaseguro base fijado en 15% con tope de $103,000.
                         </p>
                         <p id="aviso-coaseguro-diez" class="hidden text-sm text-indigo-700 mt-2 font-medium bg-indigo-50 p-3 rounded border border-indigo-200">
-                            * Nota: Para este servicio no aplica deducible. Se calculará internamente un 10% de coaseguro base (más puntos adicionales si se indican), respetando el tope seleccionado.
+                            * Nota: Para este servicio no aplica deducible. Se calculará internamente un 10% de coaseguro base (ajustable con puntos +/- si se indica), respetando el tope seleccionado.
                         </p>
                     </div>
 
                     <div>
                         <label for="extra-coaseguro-trad" class="block text-sm font-semibold text-gray-700 mb-2">
-                            Aumentar Coaseguro (+ Puntos %)
+                            Ajustar Coaseguro (+/- Puntos %)
                         </label>
                         <div class="flex rounded-lg shadow-sm">
                             <button type="button" onclick="ajustarPuntos('extra-coaseguro-trad', -5)" class="px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold border border-r-0 border-gray-300 rounded-l-lg transition">
                                 -5
                             </button>
                             <div class="relative flex-1">
-                                <input type="number" id="extra-coaseguro-trad" min="0" max="90" value="0" class="block w-full py-3 px-3 border-y border-gray-300 focus:ring-blue-500 focus:border-blue-500 text-center font-semibold text-gray-800" placeholder="0">
+                                <input type="number" id="extra-coaseguro-trad" min="-25" max="90" value="0" class="block w-full py-3 px-3 border-y border-gray-300 focus:ring-blue-500 focus:border-blue-500 text-center font-semibold text-gray-800" placeholder="0">
                                 <span class="absolute inset-y-0 right-3 flex items-center text-gray-400 text-sm pointer-events-none">%</span>
                             </div>
                             <button type="button" onclick="ajustarPuntos('extra-coaseguro-trad', 5)" class="px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold border border-l-0 border-gray-300 rounded-r-lg transition">
                                 +5
                             </button>
                         </div>
-                        <p class="text-xs text-gray-500 mt-1.5">Ej. Cambio de nivel hospitalario o penalización (+10, +20 pts, etc.).</p>
+                        <p class="text-xs text-gray-500 mt-1.5">Ej. Penalización por cambio de nivel (+10, +20) o beneficio de reducción (-5, -10). Tope mínimo final: 0%.</p>
                     </div>
                 </div>
 
@@ -309,17 +309,17 @@
                         <input type="number" id="num-consultas-flex" min="1" value="1" class="block w-full px-3 py-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 text-gray-700 bg-white text-center shadow-sm" placeholder="1">
                     </div>
 
-                    <!-- Contenedor para Puntos Adicionales de Participación Flex -->
+                    <!-- Contenedor para Ajuste de Participación Flex -->
                     <div id="contenedor-extra-part-flex">
                         <label for="extra-part-flex" id="label-extra-part-flex" class="block text-sm font-semibold text-gray-700 mb-2">
-                            + Puntos Participación (%)
+                            Ajustar Participación (+/- %)
                         </label>
                         <div class="flex rounded-lg shadow-sm">
                             <button type="button" id="btn-menos-flex" onclick="ajustarPuntos('extra-part-flex', -5)" class="px-3 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold border border-r-0 border-gray-300 rounded-l-lg transition">
                                 -5
                             </button>
                             <div class="relative flex-1">
-                                <input type="number" id="extra-part-flex" min="0" max="90" value="0" class="block w-full py-3 px-2 border-y border-gray-300 focus:ring-blue-500 focus:border-blue-500 text-center font-semibold text-gray-800" placeholder="0">
+                                <input type="number" id="extra-part-flex" min="-35" max="90" value="0" class="block w-full py-3 px-2 border-y border-gray-300 focus:ring-blue-500 focus:border-blue-500 text-center font-semibold text-gray-800" placeholder="0">
                                 <span class="absolute inset-y-0 right-2 flex items-center text-gray-400 text-xs pointer-events-none">%</span>
                             </div>
                             <button type="button" id="btn-mas-flex" onclick="ajustarPuntos('extra-part-flex', 5)" class="px-3 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold border border-l-0 border-gray-300 rounded-r-lg transition">
@@ -452,9 +452,28 @@
         function ajustarPuntos(inputId, delta) {
             const input = document.getElementById(inputId);
             if (input.disabled) return;
+            const minVal = input.min !== '' ? parseFloat(input.min) : -100;
+            const maxVal = input.max !== '' ? parseFloat(input.max) : 90;
             let actual = parseFloat(input.value) || 0;
-            let nuevo = Math.max(0, Math.min(90, actual + delta));
+            let nuevo = Math.max(minVal, Math.min(maxVal, actual + delta));
             input.value = nuevo;
+        }
+
+        function obtenerDetallePorcentaje(basePct, ajusteInput, tipoBaseTexto) {
+            const totalPct = Math.max(0, Math.min(100, basePct + ajusteInput));
+            const ajusteEfectivo = totalPct - basePct;
+            let etiqueta = `${totalPct}%`;
+            let descripcion = `${totalPct}%`;
+
+            if (ajusteEfectivo > 0) {
+                etiqueta = `${totalPct}% [${basePct}% + ${ajusteEfectivo}%]`;
+                descripcion = `${totalPct}% (${basePct}% ${tipoBaseTexto} + ${ajusteEfectivo} pts adicionales)`;
+            } else if (ajusteEfectivo < 0) {
+                etiqueta = `${totalPct}% [${basePct}% - ${Math.abs(ajusteEfectivo)}%]`;
+                descripcion = `${totalPct}% (${basePct}% ${tipoBaseTexto} - ${Math.abs(ajusteEfectivo)} pts de reducción)`;
+            }
+
+            return { totalPct, ajusteEfectivo, etiqueta, descripcion };
         }
 
         function actualizarNotaSA() {
@@ -568,7 +587,7 @@
             const inputFactura = document.getElementById('factura-trad').value.replace(/,/g, '');
             const factura = parseFloat(inputFactura) || 0;
             const servicio = document.getElementById('servicio-trad').value;
-            const extraPuntos = Math.max(0, parseFloat(document.getElementById('extra-coaseguro-trad').value) || 0);
+            const extraPuntos = parseFloat(document.getElementById('extra-coaseguro-trad').value) || 0;
             const esBalance = document.getElementById('check-medical-balance').checked;
             const saVal = document.getElementById('sa-balance').value;
             const sumaAseguradaTexto = esBalance
@@ -598,11 +617,10 @@
                 const coaseguroData = esBalance ? ['15', '103000'] : document.getElementById('coaseguro-trad').value.split('|');
                 const topeCoaseguro = parseFloat(coaseguroData[1]);
                 
-                const basePct = 10;
-                const totalPct = Math.min(100, basePct + extraPuntos);
+                const detallePct = obtenerDetallePorcentaje(10, extraPuntos, 'base');
+                const totalPct = detallePct.totalPct;
                 const porcentajeCoaseguro = totalPct / 100;
-
-                const textoEtiquetaPct = extraPuntos > 0 ? `${totalPct}% [${basePct}% + ${extraPuntos}%]` : `${totalPct}%`;
+                const textoEtiquetaPct = detallePct.etiqueta;
 
                 concepto1Label = "Deducible / Franquicia";
                 concepto2Label = `Coaseguro (${textoEtiquetaPct})`;
@@ -616,17 +634,21 @@
                 pagoSMNYL = factura - pagoCliente;
 
                 pdfTopeAlcanzado = coaseguroCalculado > topeCoaseguro;
-                pdfTopeNota = pdfTopeAlcanzado
-                    ? `Alcanzó el tope de coaseguro. Solo pagas ${mxnFormatter.format(topeCoaseguro)}.`
-                    : `No rebasó el tope de coaseguro (${mxnFormatter.format(topeCoaseguro)}).`;
+                if (totalPct === 0) {
+                    pdfTopeNota = 'Sin cobro de coaseguro (0%).';
+                } else {
+                    pdfTopeNota = pdfTopeAlcanzado
+                        ? `Alcanzó el tope de coaseguro. Solo pagas ${mxnFormatter.format(topeCoaseguro)}.`
+                        : `No rebasó el tope de coaseguro (${mxnFormatter.format(topeCoaseguro)}).`;
+                }
 
-                let textTope = pdfTopeAlcanzado
-                    ? `<div class="mt-3 text-[11px] text-white bg-red-500 rounded px-2 py-1 text-center font-bold shadow-sm">¡Alcanzó el tope! Solo pagas ${mxnFormatter.format(topeCoaseguro)}</div>`
-                    : `<div class="mt-3 text-[11px] text-green-800 bg-green-100 rounded px-2 py-1 text-center border border-green-200 shadow-sm">No rebasó el tope de ${mxnFormatter.format(topeCoaseguro)}.</div>`;
+                let textTope = totalPct === 0
+                    ? `<div class="mt-3 text-[11px] text-green-800 bg-green-100 rounded px-2 py-1 text-center border border-green-200 shadow-sm font-semibold">Sin cobro de coaseguro (0%).</div>`
+                    : (pdfTopeAlcanzado
+                        ? `<div class="mt-3 text-[11px] text-white bg-red-500 rounded px-2 py-1 text-center font-bold shadow-sm">¡Alcanzó el tope! Solo pagas ${mxnFormatter.format(topeCoaseguro)}</div>`
+                        : `<div class="mt-3 text-[11px] text-green-800 bg-green-100 rounded px-2 py-1 text-center border border-green-200 shadow-sm">No rebasó el tope de ${mxnFormatter.format(topeCoaseguro)}.</div>`);
                 
-                let detalleExtra = extraPuntos > 0 
-                    ? `Se calcula el ${totalPct}% (${basePct}% base + ${extraPuntos} pts adicionales) sobre el total.` 
-                    : `Se calcula el 10% de coaseguro directamente sobre el total.`;
+                let detalleExtra = `Se calcula el ${detallePct.descripcion} sobre el total.`;
 
                 pdfParametros = [
                     { label: 'Tipo de Servicio', value: servicio },
@@ -693,11 +715,11 @@
                 const coaseguroData = esBalance ? ['15', '103000'] : document.getElementById('coaseguro-trad').value.split('|');
                 
                 const basePct = parseFloat(coaseguroData[0]);
-                const totalPct = Math.min(100, basePct + extraPuntos);
+                const detallePct = obtenerDetallePorcentaje(basePct, extraPuntos, 'contratado');
+                const totalPct = detallePct.totalPct;
                 const porcentajeCoaseguro = totalPct / 100;
                 const topeCoaseguro = parseFloat(coaseguroData[1]);
-
-                const textoEtiquetaPct = extraPuntos > 0 ? `${totalPct}% [${basePct}% + ${extraPuntos}%]` : `${totalPct}%`;
+                const textoEtiquetaPct = detallePct.etiqueta;
 
                 concepto1Label = "Deducible Contratado";
                 concepto2Label = `Coaseguro (${textoEtiquetaPct})`;
@@ -753,17 +775,21 @@
                     pagoSMNYL = factura - pagoCliente;
 
                     pdfTopeAlcanzado = coaseguroCalculado > topeCoaseguro;
-                    pdfTopeNota = pdfTopeAlcanzado
-                        ? `Alcanzó el tope de coaseguro. Solo pagas ${mxnFormatter.format(topeCoaseguro)}.`
-                        : `No rebasó el tope de coaseguro (${mxnFormatter.format(topeCoaseguro)}).`;
+                    if (totalPct === 0) {
+                        pdfTopeNota = 'Sin cobro de coaseguro (0%).';
+                    } else {
+                        pdfTopeNota = pdfTopeAlcanzado
+                            ? `Alcanzó el tope de coaseguro. Solo pagas ${mxnFormatter.format(topeCoaseguro)}.`
+                            : `No rebasó el tope de coaseguro (${mxnFormatter.format(topeCoaseguro)}).`;
+                    }
 
-                    let textTope = pdfTopeAlcanzado
-                        ? `<div class="mt-3 text-[11px] text-white bg-red-500 rounded px-2 py-1 text-center font-bold shadow-sm">¡Alcanzó el tope! Solo pagas ${mxnFormatter.format(topeCoaseguro)}</div>`
-                        : `<div class="mt-3 text-[11px] text-green-800 bg-green-100 rounded px-2 py-1 text-center border border-green-200 shadow-sm">No rebasó el tope de ${mxnFormatter.format(topeCoaseguro)}.</div>`;
+                    let textTope = totalPct === 0
+                        ? `<div class="mt-3 text-[11px] text-green-800 bg-green-100 rounded px-2 py-1 text-center border border-green-200 shadow-sm font-semibold">Sin cobro de coaseguro (0%).</div>`
+                        : (pdfTopeAlcanzado
+                            ? `<div class="mt-3 text-[11px] text-white bg-red-500 rounded px-2 py-1 text-center font-bold shadow-sm">¡Alcanzó el tope! Solo pagas ${mxnFormatter.format(topeCoaseguro)}</div>`
+                            : `<div class="mt-3 text-[11px] text-green-800 bg-green-100 rounded px-2 py-1 text-center border border-green-200 shadow-sm">No rebasó el tope de ${mxnFormatter.format(topeCoaseguro)}.</div>`);
                     
-                    let detalleExtra = extraPuntos > 0 
-                        ? `Se calcula el ${totalPct}% (${basePct}% contratado + ${extraPuntos} pts adicionales) sobre el remanente.` 
-                        : `Se calcula el ${totalPct}% sobre el remanente.`;
+                    let detalleExtra = `Se calcula el ${detallePct.descripcion} sobre el remanente.`;
 
                     pdfPasos = [
                         { num: '1', titulo: 'Resta de Deducible', desc: 'Al total de la factura se le resta el deducible contratado.', lineas: [`Factura: ${mxnFormatter.format(factura)}`, `- Deducible: ${mxnFormatter.format(deducibleAplicado)}`, `Remanente: ${mxnFormatter.format(diferencia)}`] },
@@ -920,7 +946,7 @@
             const plan = document.getElementById('plan-flex').value;
             const servicio = document.getElementById('servicio-flex').value;
             const nivel = document.getElementById('nivel-flex').value;
-            const extraPuntos = Math.max(0, parseFloat(document.getElementById('extra-part-flex').value) || 0);
+            const extraPuntos = parseFloat(document.getElementById('extra-part-flex').value) || 0;
             const crfcaActivo = document.getElementById('check-crfca-flex').checked;
             const aplicaCrfcaCopago = crfcaActivo && servicio === 'Hospitalización';
             const franquiciaMinima = crfcaActivo ? 8500 : 17000;
@@ -1065,8 +1091,8 @@
 
             } else if (servicio === 'Servicios Fuera del Hospital') {
                 copagoAplicado = 0;
-                const basePct = 35;
-                const totalPct = Math.min(100, basePct + extraPuntos);
+                const detallePct = obtenerDetallePorcentaje(35, extraPuntos, 'base');
+                const totalPct = detallePct.totalPct;
                 partPorcentaje = totalPct / 100;
 
                 partCalculada = factura * partPorcentaje;
@@ -1074,24 +1100,28 @@
                 pagoCliente = participacionAplicada;
                 pagoSMNYL = factura - pagoCliente;
 
-                const textoEtiquetaPct = extraPuntos > 0 ? `${totalPct}% [${basePct}% + ${extraPuntos}%]` : `${totalPct}%`;
+                const textoEtiquetaPct = detallePct.etiqueta;
                 concepto1Label = 'Copago Fijo';
                 concepto2Label = `Participación (${textoEtiquetaPct})`;
                 document.getElementById('lbl-copago-flex').innerText = "Copago Fijo:";
                 document.getElementById('lbl-participacion-flex').innerText = `Participación (${textoEtiquetaPct}):`;
 
                 pdfTopeAlcanzado = partCalculada > topeParticipacion;
-                pdfTopeNota = pdfTopeAlcanzado
-                    ? `Tope aplicado. Solo pagas ${mxnFormatter.format(topeParticipacion)}.`
-                    : `No rebasó el tope de participación (${mxnFormatter.format(topeParticipacion)}).`;
+                if (totalPct === 0) {
+                    pdfTopeNota = 'Sin cobro de participación (0%).';
+                } else {
+                    pdfTopeNota = pdfTopeAlcanzado
+                        ? `Tope aplicado. Solo pagas ${mxnFormatter.format(topeParticipacion)}.`
+                        : `No rebasó el tope de participación (${mxnFormatter.format(topeParticipacion)}).`;
+                }
 
-                let badgeTope = pdfTopeAlcanzado
-                    ? `<div class="mt-3 text-[11px] text-white bg-red-500 rounded px-2 py-1 text-center font-bold shadow-sm">¡Tope aplicado! Solo pagas ${mxnFormatter.format(topeParticipacion)}</div>`
-                    : `<div class="mt-3 text-[11px] text-green-800 bg-green-100 rounded px-2 py-1 text-center border border-green-200 shadow-sm">No rebasó el tope de ${mxnFormatter.format(topeParticipacion)}.</div>`;
+                let badgeTope = totalPct === 0
+                    ? `<div class="mt-3 text-[11px] text-green-800 bg-green-100 rounded px-2 py-1 text-center border border-green-200 shadow-sm font-semibold">Sin cobro de participación (0%).</div>`
+                    : (pdfTopeAlcanzado
+                        ? `<div class="mt-3 text-[11px] text-white bg-red-500 rounded px-2 py-1 text-center font-bold shadow-sm">¡Tope aplicado! Solo pagas ${mxnFormatter.format(topeParticipacion)}</div>`
+                        : `<div class="mt-3 text-[11px] text-green-800 bg-green-100 rounded px-2 py-1 text-center border border-green-200 shadow-sm">No rebasó el tope de ${mxnFormatter.format(topeParticipacion)}.</div>`);
 
-                let detalleExtra = extraPuntos > 0 
-                    ? `Aplica el ${totalPct}% (${basePct}% base + ${extraPuntos} pts adicionales) directamente sobre la factura.` 
-                    : `Aplica el 35% de participación directamente sobre la factura.`;
+                let detalleExtra = `Aplica el ${detallePct.descripcion} directamente sobre la factura.`;
 
                 pdfParametros = [
                     { label: 'Plan Contratado', value: plan },
@@ -1153,10 +1183,11 @@
                 const copagoRegla = aplicaCrfcaCopago ? copagoOriginal * 0.5 : copagoOriginal;
                 
                 const basePct = regla.part * 100;
-                const totalPct = Math.min(100, basePct + extraPuntos);
+                const detallePct = obtenerDetallePorcentaje(basePct, extraPuntos, 'nivel');
+                const totalPct = detallePct.totalPct;
                 partPorcentaje = totalPct / 100;
 
-                const textoEtiquetaPct = extraPuntos > 0 ? `${totalPct}% [${basePct}% + ${extraPuntos}%]` : `${totalPct}%`;
+                const textoEtiquetaPct = detallePct.etiqueta;
                 concepto1Label = aplicaCrfcaCopago ? 'Copago Fijo (CRFCA -50%)' : 'Copago Fijo';
                 concepto2Label = `Participación (${textoEtiquetaPct})`;
                 document.getElementById('lbl-copago-flex').innerText = `${concepto1Label}:`;
@@ -1213,13 +1244,19 @@
                     pagoSMNYL = factura - pagoCliente;
 
                     pdfTopeAlcanzado = partCalculada > topeParticipacion;
-                    pdfTopeNota = pdfTopeAlcanzado
-                        ? `Tope aplicado. Solo pagas ${mxnFormatter.format(topeParticipacion)}.`
-                        : `No rebasó el tope de participación (${mxnFormatter.format(topeParticipacion)}).`;
+                    if (totalPct === 0) {
+                        pdfTopeNota = 'Sin cobro de participación (0%).';
+                    } else {
+                        pdfTopeNota = pdfTopeAlcanzado
+                            ? `Tope aplicado. Solo pagas ${mxnFormatter.format(topeParticipacion)}.`
+                            : `No rebasó el tope de participación (${mxnFormatter.format(topeParticipacion)}).`;
+                    }
 
-                    let badgeTope = pdfTopeAlcanzado
-                        ? `<div class="mt-3 text-[11px] text-white bg-red-500 rounded px-2 py-1 text-center font-bold shadow-sm">¡Tope aplicado! Solo pagas ${mxnFormatter.format(topeParticipacion)}</div>`
-                        : `<div class="mt-3 text-[11px] text-green-800 bg-green-100 rounded px-2 py-1 text-center border border-green-200 shadow-sm">No rebasó el tope de ${mxnFormatter.format(topeParticipacion)}.</div>`;
+                    let badgeTope = totalPct === 0
+                        ? `<div class="mt-3 text-[11px] text-green-800 bg-green-100 rounded px-2 py-1 text-center border border-green-200 shadow-sm font-semibold">Sin cobro de participación (0%).</div>`
+                        : (pdfTopeAlcanzado
+                            ? `<div class="mt-3 text-[11px] text-white bg-red-500 rounded px-2 py-1 text-center font-bold shadow-sm">¡Tope aplicado! Solo pagas ${mxnFormatter.format(topeParticipacion)}</div>`
+                            : `<div class="mt-3 text-[11px] text-green-800 bg-green-100 rounded px-2 py-1 text-center border border-green-200 shadow-sm">No rebasó el tope de ${mxnFormatter.format(topeParticipacion)}.</div>`);
 
                     let badgeCrfcaPaso = aplicaCrfcaCopago
                         ? `<div class="mt-3 text-[11px] text-indigo-800 bg-indigo-100 rounded px-2 py-1 text-center border border-indigo-200 font-semibold">CRFCA aplicado: 50% de ${mxnFormatter.format(copagoOriginal)}</div>`
@@ -1229,9 +1266,7 @@
                         ? `Nivel (${nivel}) con reducción CRFCA del 50% por accidente.`
                         : `Según tu Nivel (${nivel}), se resta el Copago a la factura.`;
 
-                    let detalleExtra = extraPuntos > 0 
-                        ? `Se calcula el ${totalPct}% (${basePct}% nivel + ${extraPuntos} pts adicionales) sobre el remanente.` 
-                        : `Se calcula el ${totalPct}% sobre el remanente.`;
+                    let detalleExtra = `Se calcula el ${detallePct.descripcion} sobre el remanente.`;
 
                     pdfPasos = [
                         { num: '1', titulo: aplicaCrfcaCopago ? 'Resta de Copago (CRFCA)' : 'Resta de Copago', desc: descCopagoPaso, lineas: [`Factura: ${mxnFormatter.format(factura)}`, `- Copago Fijo: ${mxnFormatter.format(copagoRegla)}`, `Remanente: ${mxnFormatter.format(remanente)}`] },
